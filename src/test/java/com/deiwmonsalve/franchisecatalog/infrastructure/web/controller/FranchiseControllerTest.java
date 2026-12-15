@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.deiwmonsalve.franchisecatalog.application.service.FranchiseService;
+import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
 import com.deiwmonsalve.franchisecatalog.infrastructure.storage.InMemoryFranchiseRepository;
@@ -66,6 +67,41 @@ class FranchiseControllerTest {
                                 .content(
                                         """
                                 {"name": "El Poblado"}
+                                """))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldAddProductToBranch() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        post("/api/v1/franchises/{franchiseId}/branches/{branchId}/products", saved.id(), branch.id())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Combo Chuleta", "stock": 25}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.name").value("Combo Chuleta"))
+                .andExpect(jsonPath("$.stock").value(25));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenAddingProductToUnknownBranch() throws Exception {
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby"));
+
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products",
+                                        saved.id(),
+                                        UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Combo Chuleta", "stock": 25}
                                 """))
                 .andExpect(status().isNotFound());
     }
