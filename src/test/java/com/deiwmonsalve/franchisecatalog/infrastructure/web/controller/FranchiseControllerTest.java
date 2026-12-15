@@ -1,6 +1,7 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -121,5 +122,34 @@ class FranchiseControllerTest {
                         product.id()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Product deleted successfully"));
+    }
+
+    @Test
+    void shouldReturnMaxStockProductPerBranch() throws Exception {
+        Branch branchOne = Branch.create("El Poblado")
+                .addProduct(Product.create("Gaseosa", 10))
+                .addProduct(Product.create("Combo Chuleta", 45));
+        Branch branchTwo = Branch.create("Laureles")
+                .addProduct(Product.create("Papas", 80))
+                .addProduct(Product.create("Pollo Entero", 30));
+
+        Franchise saved = franchiseRepository.save(
+                Franchise.create("Frisby").addBranch(branchOne).addBranch(branchTwo));
+
+        mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", saved.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].branchName").value("El Poblado"))
+                .andExpect(jsonPath("$[0].productName").value("Combo Chuleta"))
+                .andExpect(jsonPath("$[0].stock").value(45))
+                .andExpect(jsonPath("$[1].branchName").value("Laureles"))
+                .andExpect(jsonPath("$[1].productName").value("Papas"))
+                .andExpect(jsonPath("$[1].stock").value(80));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenGettingMaxStockProductsOfUnknownFranchise() throws Exception {
+        mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", UUID.randomUUID()))
+                .andExpect(status().isNotFound());
     }
 }

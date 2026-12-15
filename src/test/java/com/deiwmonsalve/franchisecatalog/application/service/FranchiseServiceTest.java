@@ -9,9 +9,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
+import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
 import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -109,5 +111,38 @@ class FranchiseServiceTest {
         assertThrows(
                 ResponseStatusException.class,
                 () -> franchiseService.deleteProduct(franchise.id(), branch.id(), unknownProductId));
+    }
+
+    @Test
+    void shouldReturnMaxStockProductPerBranch() {
+        Product lowStock = Product.create("Gaseosa", 10);
+        Product highStock = Product.create("Combo Chuleta", 45);
+        Branch branchWithProducts =
+                Branch.create("El Poblado").addProduct(lowStock).addProduct(highStock);
+        Branch emptyBranch = Branch.create("Laureles");
+
+        Franchise franchise =
+                Franchise.create("Frisby").addBranch(branchWithProducts).addBranch(emptyBranch);
+
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+
+        List<BranchTopProduct> result = franchiseService.getMaxStockProductsByFranchiseId(franchise.id());
+
+        assertEquals(1, result.size());
+        assertEquals(branchWithProducts.id(), result.getFirst().branchId());
+        assertEquals("El Poblado", result.getFirst().branchName());
+        assertEquals(highStock.id(), result.getFirst().productId());
+        assertEquals("Combo Chuleta", result.getFirst().productName());
+        assertEquals(45, result.getFirst().stock());
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenGettingMaxStockProductsOfUnknownFranchise() {
+        UUID unknownFranchiseId = UUID.randomUUID();
+        when(franchiseRepository.findById(unknownFranchiseId)).thenReturn(Optional.empty());
+
+        assertThrows(
+                ResponseStatusException.class,
+                () -> franchiseService.getMaxStockProductsByFranchiseId(unknownFranchiseId));
     }
 }

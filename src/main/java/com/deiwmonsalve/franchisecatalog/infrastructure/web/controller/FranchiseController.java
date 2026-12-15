@@ -2,15 +2,18 @@ package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
 import com.deiwmonsalve.franchisecatalog.application.service.FranchiseService;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchTopProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateBranchRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateFranchiseRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -82,5 +85,19 @@ public class FranchiseController {
             @PathVariable UUID franchiseId, @PathVariable UUID branchId, @PathVariable UUID productId) {
         franchiseService.deleteProduct(franchiseId, branchId, productId);
         return MessageResponse.of("Product deleted successfully");
+    }
+
+    /**
+     * Retrieves the product with the highest stock for each branch.
+     *
+     * @param franchiseId unique identifier of the franchise
+     * @return list of branches with their respective highest-stock product
+     */
+    @GetMapping("/{franchiseId}/max-stock-products")
+    @ResponseStatus(HttpStatus.OK)
+    public List<BranchTopProductResponse> getMaxStockProducts(@PathVariable UUID franchiseId) {
+        return franchiseService.getMaxStockProductsByFranchiseId(franchiseId).stream()
+                .map(BranchTopProductResponse::fromDomain)
+                .toList();
     }
 }
