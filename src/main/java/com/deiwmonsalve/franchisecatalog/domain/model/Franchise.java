@@ -22,4 +22,14 @@ public record Franchise(UUID id, String name, List<Branch> branches) {
                 .toList();
         return new Franchise(this.id, this.name, updatedBranches);
     }
+
+    public List<BranchTopProduct> findMaxStockProductsPerBranch() {
+        return this.branches.stream()
+                .flatMap(branch -> branch
+                        .findTopStockProduct()
+                        .map(product -> new BranchTopProduct(
+                                branch.id(), branch.name(), product.id(), product.name(), product.stock()))
+                        .stream())
+                .toList();
+    }
 }

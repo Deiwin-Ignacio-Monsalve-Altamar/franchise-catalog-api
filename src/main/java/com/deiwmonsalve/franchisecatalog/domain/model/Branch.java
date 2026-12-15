@@ -1,6 +1,7 @@
 package com.deiwmonsalve.franchisecatalog.domain.model;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,5 +27,9 @@ public record Branch(UUID id, String name, List<Product> products) {
                 this.products.stream().filter(p -> !p.id().equals(productId)).toList();
 
         return Optional.of(new Branch(this.id, this.name, updatedProducts));
+    }
+
+    public Optional<Product> findTopStockProduct() {
+        return this.products.stream().max(Comparator.comparingInt(Product::stock));
     }
 }

@@ -1,9 +1,11 @@
 package com.deiwmonsalve.franchisecatalog.application.service;
 
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
+import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
 import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -64,5 +66,10 @@ public class FranchiseService {
 
     private void saveUpdatedBranch(Franchise franchise, Branch updatedBranch) {
         franchiseRepository.save(franchise.replaceBranch(updatedBranch));
+    }
+
+    public List<BranchTopProduct> getMaxStockProductsByFranchiseId(UUID franchiseId) {
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
+        return franchise.findMaxStockProductsPerBranch();
     }
 }
