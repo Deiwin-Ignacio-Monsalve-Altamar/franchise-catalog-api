@@ -23,32 +23,46 @@ public class FranchiseService {
     }
 
     public Branch addBranch(UUID franchiseId, String branchName) {
-        Franchise franchise = franchiseRepository
-                .findById(franchiseId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Franchise not found"));
-
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
         Branch newBranch = Branch.create(branchName);
-        Franchise updatedFranchise = franchise.addBranch(newBranch);
-        franchiseRepository.save(updatedFranchise);
-
+        franchiseRepository.save(franchise.addBranch(newBranch));
         return newBranch;
     }
 
     public Product addProduct(UUID franchiseId, UUID branchId, String productName, int stock) {
-        Franchise franchise = franchiseRepository
-                .findById(franchiseId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Franchise not found"));
-
-        Branch branch = franchise.branches().stream()
-                .filter(b -> b.id().equals(branchId))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
+        Branch branch = findBranchOrThrow(franchise, branchId);
 
         Product newProduct = Product.create(productName, stock);
-        Branch updatedBranch = branch.addProduct(newProduct);
-        Franchise updatedFranchise = franchise.replaceBranch(updatedBranch);
-        franchiseRepository.save(updatedFranchise);
+        saveUpdatedBranch(franchise, branch.addProduct(newProduct));
 
         return newProduct;
+    }
+
+    public void deleteProduct(UUID franchiseId, UUID branchId, UUID productId) {
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
+        Branch branch = findBranchOrThrow(franchise, branchId);
+
+        Branch updatedBranch = branch.removeProduct(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        saveUpdatedBranch(franchise, updatedBranch);
+    }
+
+    private Franchise findFranchiseOrThrow(UUID franchiseId) {
+        return franchiseRepository
+                .findById(franchiseId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Franchise not found"));
+    }
+
+    private Branch findBranchOrThrow(Franchise franchise, UUID branchId) {
+        return franchise.branches().stream()
+                .filter(branch -> branch.id().equals(branchId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
+    }
+
+    private void saveUpdatedBranch(Franchise franchise, Branch updatedBranch) {
+        franchiseRepository.save(franchise.replaceBranch(updatedBranch));
     }
 }

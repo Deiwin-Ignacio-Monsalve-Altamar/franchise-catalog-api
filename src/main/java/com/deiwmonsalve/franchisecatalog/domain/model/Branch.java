@@ -2,6 +2,7 @@ package com.deiwmonsalve.franchisecatalog.domain.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public record Branch(UUID id, String name, List<Product> products) {
@@ -13,5 +14,17 @@ public record Branch(UUID id, String name, List<Product> products) {
         List<Product> updatedProducts = new ArrayList<>(this.products);
         updatedProducts.add(product);
         return new Branch(this.id, this.name, List.copyOf(updatedProducts));
+    }
+
+    public Optional<Branch> removeProduct(UUID productId) {
+        boolean productExists = this.products.stream().anyMatch(p -> p.id().equals(productId));
+        if (!productExists) {
+            return Optional.empty();
+        }
+
+        List<Product> updatedProducts =
+                this.products.stream().filter(p -> !p.id().equals(productId)).toList();
+
+        return Optional.of(new Branch(this.id, this.name, updatedProducts));
     }
 }

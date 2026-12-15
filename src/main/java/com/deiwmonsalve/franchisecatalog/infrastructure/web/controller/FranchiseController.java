@@ -6,9 +6,11 @@ import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateBranchRequ
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateFranchiseRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -65,5 +67,20 @@ public class FranchiseController {
             @PathVariable UUID franchiseId, @PathVariable UUID branchId, @RequestBody CreateProductRequest request) {
         return ProductResponse.fromDomain(
                 franchiseService.addProduct(franchiseId, branchId, request.name(), request.stock()));
+    }
+
+    /**
+     * Delete a product from an existing branch.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the target branch
+     * @param productId unique identifier of the product to be deleted
+     */
+    @DeleteMapping("/{franchiseId}/branches/{branchId}/products/{productId}")
+    @ResponseStatus(HttpStatus.OK)
+    public MessageResponse deleteProduct(
+            @PathVariable UUID franchiseId, @PathVariable UUID branchId, @PathVariable UUID productId) {
+        franchiseService.deleteProduct(franchiseId, branchId, productId);
+        return MessageResponse.of("Product deleted successfully");
     }
 }

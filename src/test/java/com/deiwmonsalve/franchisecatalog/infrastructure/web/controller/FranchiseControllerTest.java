@@ -1,5 +1,6 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -7,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.deiwmonsalve.franchisecatalog.application.service.FranchiseService;
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
+import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
 import com.deiwmonsalve.franchisecatalog.infrastructure.storage.InMemoryFranchiseRepository;
 import java.util.UUID;
@@ -104,5 +106,20 @@ class FranchiseControllerTest {
                                 {"name": "Combo Chuleta", "stock": 25}
                                 """))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldDeleteProductFromBranch() throws Exception {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(delete(
+                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}",
+                        saved.id(),
+                        branch.id(),
+                        product.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Product deleted successfully"));
     }
 }
