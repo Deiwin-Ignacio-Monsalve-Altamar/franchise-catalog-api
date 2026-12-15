@@ -6,8 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class FranchiseCatalogApiApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(FranchiseCatalogApiApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(FranchiseCatalogApiApplication.class, args);
+    }
 }
