@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
+import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
 import java.util.Optional;
 import java.util.UUID;
@@ -55,5 +56,30 @@ class FranchiseServiceTest {
         when(franchiseRepository.findById(unknownId)).thenReturn(Optional.empty());
 
         assertThrows(ResponseStatusException.class, () -> franchiseService.addBranch(unknownId, "El Poblado"));
+    }
+
+    @Test
+    void shouldAddProductToExistingBranch() {
+        Branch branch = Branch.create("El Poblado");
+        Franchise franchise = Franchise.create("Frisby").addBranch(branch);
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+        when(franchiseRepository.save(any(Franchise.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Product createdProduct = franchiseService.addProduct(franchise.id(), branch.id(), "  Combo Chuleta  ", 25);
+
+        assertNotNull(createdProduct.id());
+        assertEquals("Combo Chuleta", createdProduct.name());
+        assertEquals(25, createdProduct.stock());
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenAddingProductToUnknownBranch() {
+        Franchise franchise = Franchise.create("Frisby");
+        UUID unknownBranchId = UUID.randomUUID();
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+
+        assertThrows(
+                ResponseStatusException.class,
+                () -> franchiseService.addProduct(franchise.id(), unknownBranchId, "Combo Chuleta", 25));
     }
 }

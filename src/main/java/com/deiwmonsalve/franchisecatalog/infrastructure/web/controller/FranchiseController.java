@@ -4,7 +4,9 @@ import com.deiwmonsalve.franchisecatalog.application.service.FranchiseService;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateBranchRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateFranchiseRequest;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,5 +49,21 @@ public class FranchiseController {
     @ResponseStatus(HttpStatus.CREATED)
     public BranchResponse addBranch(@PathVariable UUID franchiseId, @RequestBody CreateBranchRequest request) {
         return BranchResponse.fromDomain(franchiseService.addBranch(franchiseId, request.name()));
+    }
+
+    /**
+     * Adds a new product with initial stock to an existing branch.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the target branch
+     * @param request payload containing the product name and stock
+     * @return the newly created product with its generated identifier
+     */
+    @PostMapping("/{franchiseId}/branches/{branchId}/products")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProductResponse addProduct(
+            @PathVariable UUID franchiseId, @PathVariable UUID branchId, @RequestBody CreateProductRequest request) {
+        return ProductResponse.fromDomain(
+                franchiseService.addProduct(franchiseId, branchId, request.name(), request.stock()));
     }
 }

@@ -15,4 +15,11 @@ public record Franchise(UUID id, String name, List<Branch> branches) {
         updatedBranches.add(branch);
         return new Franchise(this.id, this.name, List.copyOf(updatedBranches));
     }
+
+    public Franchise replaceBranch(Branch updatedBranch) {
+        List<Branch> updatedBranches = this.branches.stream()
+                .map(b -> b.id().equals(updatedBranch.id()) ? updatedBranch : b)
+                .toList();
+        return new Franchise(this.id, this.name, updatedBranches);
+    }
 }
