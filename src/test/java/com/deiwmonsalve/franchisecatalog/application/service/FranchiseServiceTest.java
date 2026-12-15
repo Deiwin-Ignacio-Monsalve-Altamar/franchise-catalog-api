@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
@@ -81,5 +83,31 @@ class FranchiseServiceTest {
         assertThrows(
                 ResponseStatusException.class,
                 () -> franchiseService.addProduct(franchise.id(), unknownBranchId, "Combo Chuleta", 25));
+    }
+
+    @Test
+    void shouldDeleteProductFromBranch() {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise franchise = Franchise.create("Frisby").addBranch(branch);
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+        when(franchiseRepository.save(any(Franchise.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        franchiseService.deleteProduct(franchise.id(), branch.id(), product.id());
+
+        verify(franchiseRepository)
+                .save(argThat(saved -> saved.branches().getFirst().products().isEmpty()));
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenDeletingUnknownProduct() {
+        Branch branch = Branch.create("El Poblado");
+        Franchise franchise = Franchise.create("Frisby").addBranch(branch);
+        UUID unknownProductId = UUID.randomUUID();
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+
+        assertThrows(
+                ResponseStatusException.class,
+                () -> franchiseService.deleteProduct(franchise.id(), branch.id(), unknownProductId));
     }
 }
