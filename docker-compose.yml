@@ -1,7 +1,7 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: franchise-mysql
+    container_name: franchise-catalog-mysql
     environment:
       MYSQL_DATABASE: ${DB_NAME:-franchise_catalog}
       MYSQL_USER: ${DB_USERNAME:-franchise_user}
@@ -19,7 +19,7 @@ services:
 
   api:
     build: .
-    container_name: franchise-api
+    container_name: franchise-catalog-api
     depends_on:
       mysql:
         condition: service_healthy
@@ -29,6 +29,12 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-franchise_pass}
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
 
 volumes:
   mysql_data:
+  
