@@ -19,7 +19,7 @@ services:
 
   api:
     build: .
-    container_name: franchise-catalog-api
+    container_name: franchise-catalog
     depends_on:
       mysql:
         condition: service_healthy
