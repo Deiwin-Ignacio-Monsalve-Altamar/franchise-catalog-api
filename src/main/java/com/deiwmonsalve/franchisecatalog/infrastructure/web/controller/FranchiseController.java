@@ -1,6 +1,7 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
 import com.deiwmonsalve.franchisecatalog.application.service.FranchiseService;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ApiResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchTopProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateBranchRequest;
@@ -9,6 +10,7 @@ import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductReq
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -39,8 +41,8 @@ public class FranchiseController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public FranchiseResponse createFranchise(@RequestBody CreateFranchiseRequest request) {
-        return FranchiseResponse.fromDomain(franchiseService.createFranchise(request.name()));
+    public ApiResponse<FranchiseResponse> createFranchise(@RequestBody CreateFranchiseRequest request) {
+        return ApiResponse.of(FranchiseResponse.fromDomain(franchiseService.createFranchise(request.name())));
     }
 
     /**
@@ -52,8 +54,10 @@ public class FranchiseController {
      */
     @PostMapping("/{franchiseId}/branches")
     @ResponseStatus(HttpStatus.CREATED)
-    public BranchResponse addBranch(@PathVariable UUID franchiseId, @RequestBody CreateBranchRequest request) {
-        return BranchResponse.fromDomain(franchiseService.addBranch(franchiseId, request.name()));
+    public ApiResponse<BranchResponse> addBranch(
+            @PathVariable String franchiseId, @RequestBody CreateBranchRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        return ApiResponse.of(BranchResponse.fromDomain(franchiseService.addBranch(parsedFranchiseId, request.name())));
     }
 
     /**
@@ -66,10 +70,14 @@ public class FranchiseController {
      */
     @PostMapping("/{franchiseId}/branches/{branchId}/products")
     @ResponseStatus(HttpStatus.CREATED)
-    public ProductResponse addProduct(
-            @PathVariable UUID franchiseId, @PathVariable UUID branchId, @RequestBody CreateProductRequest request) {
-        return ProductResponse.fromDomain(
-                franchiseService.addProduct(franchiseId, branchId, request.name(), request.stock()));
+    public ApiResponse<ProductResponse> addProduct(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId,
+            @RequestBody CreateProductRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+        return ApiResponse.of(ProductResponse.fromDomain(
+                franchiseService.addProduct(parsedFranchiseId, parsedBranchId, request.name(), request.stock())));
     }
 
     /**
@@ -81,23 +89,27 @@ public class FranchiseController {
      */
     @DeleteMapping("/{franchiseId}/branches/{branchId}/products/{productId}")
     @ResponseStatus(HttpStatus.OK)
-    public MessageResponse deleteProduct(
-            @PathVariable UUID franchiseId, @PathVariable UUID branchId, @PathVariable UUID productId) {
-        franchiseService.deleteProduct(franchiseId, branchId, productId);
-        return MessageResponse.of("Product deleted successfully");
+    public ApiResponse<MessageResponse> deleteProduct(
+            @PathVariable String franchiseId, @PathVariable String branchId, @PathVariable String productId) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+        UUID parsedProductId = ResourceIdCodec.decodeProductId(productId);
+        franchiseService.deleteProduct(parsedFranchiseId, parsedBranchId, parsedProductId);
+        return ApiResponse.of(new MessageResponse(productId, "Product deleted successfully"));
     }
 
     /**
-     * Retrieves the product with the highest stock for each branch.
+     * Returns the top-stocked product per branch.
      *
-     * @param franchiseId unique identifier of the franchise
-     * @return list of branches with their respective highest-stock product
+     * @param franchiseId franchise ID ({@code FR_<uuid>})
+     * @return branches with their highest-stock product
      */
     @GetMapping("/{franchiseId}/max-stock-products")
     @ResponseStatus(HttpStatus.OK)
-    public List<BranchTopProductResponse> getMaxStockProducts(@PathVariable UUID franchiseId) {
-        return franchiseService.getMaxStockProductsByFranchiseId(franchiseId).stream()
+    public ApiResponse<List<BranchTopProductResponse>> getMaxStockProducts(@PathVariable String franchiseId) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        return ApiResponse.of(franchiseService.getMaxStockProductsByFranchiseId(parsedFranchiseId).stream()
                 .map(BranchTopProductResponse::fromDomain)
-                .toList();
+                .toList());
     }
 }

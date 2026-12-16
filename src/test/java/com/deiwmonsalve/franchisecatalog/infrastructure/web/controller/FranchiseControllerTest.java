@@ -1,5 +1,8 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,10 +15,15 @@ import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
 import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
 import com.deiwmonsalve.franchisecatalog.infrastructure.storage.InMemoryFranchiseRepository;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import jakarta.servlet.ServletException;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -29,7 +37,12 @@ class FranchiseControllerTest {
         franchiseRepository = new InMemoryFranchiseRepository();
         FranchiseService franchiseService = new FranchiseService(franchiseRepository);
         FranchiseController controller = new FranchiseController(franchiseService);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        ObjectMapper objectMapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
+                .build();
     }
 
     @Test
@@ -42,8 +55,8 @@ class FranchiseControllerTest {
                                 {"name": "Frisby"}
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.name").value("Frisby"));
+                .andExpect(jsonPath("$.result.id").value(startsWith("FR_")))
+                .andExpect(jsonPath("$.result.name").value("Frisby"));
     }
 
     @Test
@@ -51,21 +64,23 @@ class FranchiseControllerTest {
         Franchise saved = franchiseRepository.save(Franchise.create("Frisby"));
 
         mockMvc.perform(
-                        post("/api/v1/franchises/{franchiseId}/branches", saved.id())
+                        post("/api/v1/franchises/{franchiseId}/branches", ResourceIdCodec.encodeFranchiseId(saved.id()))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
                                 {"name": "El Poblado"}
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.name").value("El Poblado"));
+                .andExpect(jsonPath("$.result.id").value(startsWith("BR_")))
+                .andExpect(jsonPath("$.result.name").value("El Poblado"));
     }
 
     @Test
     void shouldReturnNotFoundWhenAddingBranchToUnknownFranchise() throws Exception {
         mockMvc.perform(
-                        post("/api/v1/franchises/{franchiseId}/branches", UUID.randomUUID())
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches",
+                                        ResourceIdCodec.encodeFranchiseId(UUID.randomUUID()))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
@@ -80,16 +95,19 @@ class FranchiseControllerTest {
         Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
 
         mockMvc.perform(
-                        post("/api/v1/franchises/{franchiseId}/branches/{branchId}/products", saved.id(), branch.id())
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
                                 {"name": "Combo Chuleta", "stock": 25}
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.name").value("Combo Chuleta"))
-                .andExpect(jsonPath("$.stock").value(25));
+                .andExpect(jsonPath("$.result.id").value(startsWith("PR_")))
+                .andExpect(jsonPath("$.result.name").value("Combo Chuleta"))
+                .andExpect(jsonPath("$.result.stock").value(25));
     }
 
     @Test
@@ -99,8 +117,8 @@ class FranchiseControllerTest {
         mockMvc.perform(
                         post(
                                         "/api/v1/franchises/{franchiseId}/branches/{branchId}/products",
-                                        saved.id(),
-                                        UUID.randomUUID())
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(UUID.randomUUID()))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
@@ -114,14 +132,16 @@ class FranchiseControllerTest {
         Product product = Product.create("Combo Chuleta", 25);
         Branch branch = Branch.create("El Poblado").addProduct(product);
         Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+        String encodedProductId = ResourceIdCodec.encodeProductId(product.id());
 
         mockMvc.perform(delete(
                         "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}",
-                        saved.id(),
-                        branch.id(),
-                        product.id()))
+                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                        ResourceIdCodec.encodeBranchId(branch.id()),
+                        encodedProductId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Product deleted successfully"));
+                .andExpect(jsonPath("$.result.id").value(encodedProductId))
+                .andExpect(jsonPath("$.result.message").value("Product deleted successfully"));
     }
 
     @Test
@@ -136,20 +156,39 @@ class FranchiseControllerTest {
         Franchise saved = franchiseRepository.save(
                 Franchise.create("Frisby").addBranch(branchOne).addBranch(branchTwo));
 
-        mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", saved.id()))
+        mockMvc.perform(get(
+                        "/api/v1/franchises/{franchiseId}/max-stock-products",
+                        ResourceIdCodec.encodeFranchiseId(saved.id())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].branchName").value("El Poblado"))
-                .andExpect(jsonPath("$[0].productName").value("Combo Chuleta"))
-                .andExpect(jsonPath("$[0].stock").value(45))
-                .andExpect(jsonPath("$[1].branchName").value("Laureles"))
-                .andExpect(jsonPath("$[1].productName").value("Papas"))
-                .andExpect(jsonPath("$[1].stock").value(80));
+                .andExpect(jsonPath("$.result.length()").value(2))
+                .andExpect(jsonPath("$.result[0].branch.id").value(ResourceIdCodec.encodeBranchId(branchOne.id())))
+                .andExpect(jsonPath("$.result[0].branch.name").value("El Poblado"))
+                .andExpect(jsonPath("$.result[0].product.id").value(startsWith("PR_")))
+                .andExpect(jsonPath("$.result[0].product.name").value("Combo Chuleta"))
+                .andExpect(jsonPath("$.result[0].product.stock").value(45))
+                .andExpect(jsonPath("$.result[1].branch.id").value(ResourceIdCodec.encodeBranchId(branchTwo.id())))
+                .andExpect(jsonPath("$.result[1].branch.name").value("Laureles"))
+                .andExpect(jsonPath("$.result[1].product.id").value(startsWith("PR_")))
+                .andExpect(jsonPath("$.result[1].product.name").value("Papas"))
+                .andExpect(jsonPath("$.result[1].product.stock").value(80));
     }
 
     @Test
     void shouldReturnNotFoundWhenGettingMaxStockProductsOfUnknownFranchise() throws Exception {
-        mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", UUID.randomUUID()))
+        mockMvc.perform(get(
+                        "/api/v1/franchises/{franchiseId}/max-stock-products",
+                        ResourceIdCodec.encodeFranchiseId(UUID.randomUUID())))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldRejectWhenResourceIdPrefixIsInvalid() {
+        String invalidFranchiseId = ResourceIdCodec.encodeBranchId(UUID.randomUUID());
+
+        ServletException exception = assertThrows(
+                ServletException.class,
+                () -> mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", invalidFranchiseId)));
+
+        assertInstanceOf(IllegalArgumentException.class, exception.getCause());
     }
 }
