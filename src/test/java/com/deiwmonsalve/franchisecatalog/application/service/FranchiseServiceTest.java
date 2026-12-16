@@ -187,4 +187,45 @@ class FranchiseServiceTest {
 
         verify(franchiseRepository, never()).save(any());
     }
+
+    @Test
+    void shouldUpdateProductStock() {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise franchise = Franchise.create("Frisby").addBranch(branch);
+
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+        when(franchiseRepository.save(any(Franchise.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Product updated = franchiseService.updateProductStock(franchise.id(), branch.id(), product.id(), 120);
+
+        assertEquals(product.id(), updated.id());
+        assertEquals("Combo Chuleta", updated.name());
+        assertEquals(120, updated.stock());
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenUpdatingStockOfUnknownProduct() {
+        Branch branch = Branch.create("El Poblado");
+        Franchise franchise = Franchise.create("Frisby").addBranch(branch);
+
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> franchiseService.updateProductStock(franchise.id(), branch.id(), UUID.randomUUID(), 50));
+    }
+
+    @Test
+    void shouldThrowIllegalArgumentWhenUpdatingStockWithNegativeValue() {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise franchise = Franchise.create("Frisby").addBranch(branch);
+
+        when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> franchiseService.updateProductStock(franchise.id(), branch.id(), product.id(), -1));
+    }
 }

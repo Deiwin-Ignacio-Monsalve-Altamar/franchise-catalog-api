@@ -3,6 +3,7 @@ package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -232,5 +233,64 @@ class FranchiseControllerTest {
 
         mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", invalidFranchiseId))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldUpdateProductStock() throws Exception {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+        String encodedProductId = ResourceIdCodec.encodeProductId(product.id());
+
+        mockMvc.perform(patch(
+                                "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock",
+                                ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                ResourceIdCodec.encodeBranchId(branch.id()),
+                                encodedProductId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                """
+                                {"stock": 120}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.id").value(encodedProductId))
+                .andExpect(jsonPath("$.result.name").value("Combo Chuleta"))
+                .andExpect(jsonPath("$.result.stock").value(120))
+                .andExpect(jsonPath("$.result.message").value("Product stock updated successfully"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingProductStockWithNegativeValue() throws Exception {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(patch(
+                                "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock",
+                                ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                ResourceIdCodec.encodeBranchId(branch.id()),
+                                ResourceIdCodec.encodeProductId(product.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"stock": -5}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingStockOfUnknownProduct() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(patch(
+                                "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock",
+                                ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                ResourceIdCodec.encodeBranchId(branch.id()),
+                                ResourceIdCodec.encodeProductId(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"stock": 50}
+                                """))
+                .andExpect(status().isNotFound());
     }
 }

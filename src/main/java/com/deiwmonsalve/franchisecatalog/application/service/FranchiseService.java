@@ -7,6 +7,7 @@ import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
 import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
+import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -74,5 +75,23 @@ public class FranchiseService {
     public List<BranchTopProduct> getMaxStockProductsByFranchiseId(UUID franchiseId) {
         Franchise franchise = findFranchiseOrThrow(franchiseId);
         return franchise.findMaxStockProductsPerBranch();
+    }
+
+    @Transactional
+    public Product updateProductStock(UUID franchiseId, UUID branchId, UUID productId, int newStock) {
+        Franchise franchise = franchiseRepository
+                .findById(franchiseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Franchise not found"));
+
+        Franchise updatedFranchise = franchise.updateProductStock(branchId, productId, newStock);
+        Franchise savedFranchise = franchiseRepository.save(updatedFranchise);
+
+        return savedFranchise.branches().stream()
+                .filter(branch -> branch.id().equals(branchId))
+                .findFirst()
+                .flatMap(branch -> branch.products().stream()
+                        .filter(product -> product.id().equals(productId))
+                        .findFirst())
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
     }
 }

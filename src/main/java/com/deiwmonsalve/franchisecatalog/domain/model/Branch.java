@@ -1,6 +1,7 @@
 package com.deiwmonsalve.franchisecatalog.domain.model;
 
 import com.deiwmonsalve.franchisecatalog.domain.exception.DuplicateResourceException;
+import com.deiwmonsalve.franchisecatalog.domain.exception.ResourceNotFoundException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -37,5 +38,19 @@ public record Branch(UUID id, String name, List<Product> products) {
 
     public Optional<Product> findTopStockProduct() {
         return this.products.stream().max(Comparator.comparingInt(Product::stock));
+    }
+
+    public Branch updateProductStock(UUID productId, int newStock) {
+        boolean productExists =
+                this.products.stream().anyMatch(product -> product.id().equals(productId));
+        if (!productExists) {
+            throw new ResourceNotFoundException("Product not found");
+        }
+
+        List<Product> updatedProducts = this.products.stream()
+                .map(product -> product.id().equals(productId) ? product.withSock(newStock) : product)
+                .toList();
+
+        return new Branch(this.id, this.name, updatedProducts);
     }
 }
