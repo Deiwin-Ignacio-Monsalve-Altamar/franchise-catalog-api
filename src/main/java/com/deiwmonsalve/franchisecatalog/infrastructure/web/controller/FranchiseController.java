@@ -11,6 +11,7 @@ import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseRespons
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -41,7 +42,7 @@ public class FranchiseController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<FranchiseResponse> createFranchise(@RequestBody CreateFranchiseRequest request) {
+    public ApiResponse<FranchiseResponse> createFranchise(@Valid @RequestBody CreateFranchiseRequest request) {
         return ApiResponse.of(FranchiseResponse.fromDomain(franchiseService.createFranchise(request.name())));
     }
 
@@ -55,7 +56,7 @@ public class FranchiseController {
     @PostMapping("/{franchiseId}/branches")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<BranchResponse> addBranch(
-            @PathVariable String franchiseId, @RequestBody CreateBranchRequest request) {
+            @PathVariable String franchiseId, @Valid @RequestBody CreateBranchRequest request) {
         UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
         return ApiResponse.of(BranchResponse.fromDomain(franchiseService.addBranch(parsedFranchiseId, request.name())));
     }
@@ -73,7 +74,7 @@ public class FranchiseController {
     public ApiResponse<ProductResponse> addProduct(
             @PathVariable String franchiseId,
             @PathVariable String branchId,
-            @RequestBody CreateProductRequest request) {
+            @Valid @RequestBody CreateProductRequest request) {
         UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
         UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
         return ApiResponse.of(ProductResponse.fromDomain(

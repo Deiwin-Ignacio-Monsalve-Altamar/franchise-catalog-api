@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.deiwmonsalve.franchisecatalog.domain.exception.DuplicateResourceException;
+import com.deiwmonsalve.franchisecatalog.domain.exception.ResourceNotFoundException;
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
@@ -23,7 +24,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class FranchiseServiceTest {
@@ -61,7 +61,7 @@ class FranchiseServiceTest {
         UUID unknownId = UUID.randomUUID();
         when(franchiseRepository.findById(unknownId)).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class, () -> franchiseService.addBranch(unknownId, "El Poblado"));
+        assertThrows(ResourceNotFoundException.class, () -> franchiseService.addBranch(unknownId, "El Poblado"));
     }
 
     @Test
@@ -85,7 +85,7 @@ class FranchiseServiceTest {
         when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
 
         assertThrows(
-                ResponseStatusException.class,
+                ResourceNotFoundException.class,
                 () -> franchiseService.addProduct(franchise.id(), unknownBranchId, "Combo Chuleta", 25));
     }
 
@@ -111,7 +111,7 @@ class FranchiseServiceTest {
         when(franchiseRepository.findById(franchise.id())).thenReturn(Optional.of(franchise));
 
         assertThrows(
-                ResponseStatusException.class,
+                ResourceNotFoundException.class,
                 () -> franchiseService.deleteProduct(franchise.id(), branch.id(), unknownProductId));
     }
 
@@ -144,7 +144,7 @@ class FranchiseServiceTest {
         when(franchiseRepository.findById(unknownFranchiseId)).thenReturn(Optional.empty());
 
         assertThrows(
-                ResponseStatusException.class,
+                ResourceNotFoundException.class,
                 () -> franchiseService.getMaxStockProductsByFranchiseId(unknownFranchiseId));
     }
 
