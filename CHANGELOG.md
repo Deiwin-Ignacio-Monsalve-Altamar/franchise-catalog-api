@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 16 May 2026
+
+### Added
+- **Hexagonal Architecture Scaffolding:** Structured `domain`, `application`, and `infrastructure` layers with immutable domain records (`Franchise`, `Branch`, `Product`) and repository port abstractions.
+- **Database Persistence & Migrations:** Configured MySQL 8 integration with Spring Data JPA adapters and Flyway schema migrations.
+- **Public Resource ID Codec:** Implemented `ResourceIdCodec` encoding internal UUIDs with domain prefixes (`FR_`, `BR_`, `PR_`).
+- **Franchise Management (`POST /api/v1/franchises`):** Endpoint to register new franchises with request validation.
+- **Branch Management (`POST /api/v1/franchises/{franchiseId}/branches`):** Endpoint to add branches to an existing franchise.
+- **Product Management (`POST /api/v1/franchises/{franchiseId}/branches/{branchId}/products`):** Endpoint to add products with non-negative initial stock to a branch.
+- **Product Deletion (`DELETE /api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}`):** Endpoint to remove a product from a branch with confirmation response.
+- **Product Stock Partial Update (`PATCH /api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock`):** Immutable domain stock updates (`Product.withStock`) with `@NotNull` / `@Min(0)` validation and `ProductStockUpdatedResponse`.
+- **Top-Stock Product Query (`GET /api/v1/franchises/{franchiseId}/max-stock-products`):** Endpoint returning the product with the highest stock per branch for a given franchise.
+- **Global Exception Handling:** Standardized JSON error mapping for validation errors (`400`), missing resources (`404`), malformed IDs (`400`), and unexpected failures (`500`).
+- **OpenAPI / Swagger Documentation:** Configured Springdoc OpenAPI metadata (`Franchise Catalog API v1.0.0`) and schema/operation descriptions.
+- **Containerization & Testing:** Multi-stage layered `Dockerfile`, `docker-compose.yml` for local MySQL + API orchestration, unit/MockMvc test suites, and k6 E2E load verification scripts.
+
+### Fixed
+- Updated Maven Wrapper distribution URL to `3.9.9` to ensure reproducible builds in clean CI runners and Docker environments.
