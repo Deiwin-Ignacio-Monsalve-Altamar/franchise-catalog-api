@@ -13,6 +13,7 @@ import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductStockUpdatedResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.UpdateProductStockRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/franchises")
+@Tag(name = "Endpoints", description = "REST API endpoints for managing franchises, branches, and product inventory")
 public class FranchiseController {
 
     private final FranchiseService franchiseService;
