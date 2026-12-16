@@ -8,4 +8,6 @@ public interface FranchiseRepository {
     Franchise save(Franchise franchise);
 
     Optional<Franchise> findById(UUID id);
+
+    boolean existsByNameIgnoreCase(String name);
 }

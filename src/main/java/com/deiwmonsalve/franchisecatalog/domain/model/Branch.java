@@ -1,5 +1,6 @@
 package com.deiwmonsalve.franchisecatalog.domain.model;
 
+import com.deiwmonsalve.franchisecatalog.domain.exception.DuplicateResourceException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -12,6 +13,11 @@ public record Branch(UUID id, String name, List<Product> products) {
     }
 
     public Branch addProduct(Product product) {
+        boolean productExists = this.products.stream()
+                .anyMatch(p -> p.name().equalsIgnoreCase(product.name().trim()));
+        if (productExists) {
+            throw new DuplicateResourceException("Product name already exists");
+        }
         List<Product> updatedProducts = new ArrayList<>(this.products);
         updatedProducts.add(product);
         return new Branch(this.id, this.name, List.copyOf(updatedProducts));

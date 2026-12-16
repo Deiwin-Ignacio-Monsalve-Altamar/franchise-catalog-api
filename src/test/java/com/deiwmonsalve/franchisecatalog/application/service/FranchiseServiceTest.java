@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.deiwmonsalve.franchisecatalog.domain.exception.DuplicateResourceException;
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
@@ -144,5 +146,45 @@ class FranchiseServiceTest {
         assertThrows(
                 ResponseStatusException.class,
                 () -> franchiseService.getMaxStockProductsByFranchiseId(unknownFranchiseId));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenCreatingDuplicateFranchise() {
+        when(franchiseRepository.existsByNameIgnoreCase("Subway")).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> franchiseService.createFranchise("  Subway  "));
+
+        verify(franchiseRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenAddingDuplicateBranchToSameFranchise() {
+        UUID franchiseId = UUID.randomUUID();
+        Branch existingBranch = new Branch(UUID.randomUUID(), "Sucursal Laureles", List.of());
+        Franchise franchise = new Franchise(franchiseId, "Subway", List.of(existingBranch));
+
+        when(franchiseRepository.findById(franchiseId)).thenReturn(Optional.of(franchise));
+
+        assertThrows(
+                DuplicateResourceException.class, () -> franchiseService.addBranch(franchiseId, "sucursal laureles"));
+
+        verify(franchiseRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenAddingDuplicateProductToSameBranch() {
+        UUID franchiseId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        Product existingProduct = new Product(UUID.randomUUID(), "Whopper", 40);
+        Branch branch = new Branch(branchId, "Sucursal Laureles", List.of(existingProduct));
+        Franchise franchise = new Franchise(franchiseId, "Burger King", List.of(branch));
+
+        when(franchiseRepository.findById(franchiseId)).thenReturn(Optional.of(franchise));
+
+        assertThrows(
+                DuplicateResourceException.class,
+                () -> franchiseService.addProduct(franchiseId, branchId, "WHOPPER", 25));
+
+        verify(franchiseRepository, never()).save(any());
     }
 }
