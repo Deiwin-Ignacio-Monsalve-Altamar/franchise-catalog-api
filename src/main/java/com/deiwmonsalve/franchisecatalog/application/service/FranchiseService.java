@@ -1,6 +1,5 @@
 package com.deiwmonsalve.franchisecatalog.application.service;
 
-import com.deiwmonsalve.franchisecatalog.domain.exception.DuplicateResourceException;
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
@@ -22,9 +21,6 @@ public class FranchiseService {
     }
 
     public Franchise createFranchise(String name) {
-        if (franchiseRepository.existsByNameIgnoreCase(name)) {
-            throw new DuplicateResourceException("Franchise name already exists");
-        }
         return franchiseRepository.save(Franchise.create(name));
     }
 

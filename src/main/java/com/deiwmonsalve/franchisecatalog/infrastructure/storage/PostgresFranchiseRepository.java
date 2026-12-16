@@ -63,10 +63,4 @@ public class PostgresFranchiseRepository implements FranchiseRepository {
                                         .toList()))
                         .toList());
     }
-
-    @Override
-    @Transactional(readOnly = true)
-    public boolean existsByNameIgnoreCase(String name) {
-        return jpaRepository.existsByNameIgnoreCase(name.trim());
-    }
 }

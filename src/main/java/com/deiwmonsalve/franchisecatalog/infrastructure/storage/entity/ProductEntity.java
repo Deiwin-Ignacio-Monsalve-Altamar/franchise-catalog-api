@@ -7,19 +7,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(
-        name = "products",
-        uniqueConstraints =
-                @UniqueConstraint(
-                        name = "uk_product_branch_name",
-                        columnNames = {"branch_id", "name"}))
+@Table(name = "products")
 @Getter
 @Setter
 @NoArgsConstructor

@@ -23,13 +23,4 @@ public class InMemoryFranchiseRepository implements FranchiseRepository {
     public Optional<Franchise> findById(UUID id) {
         return Optional.ofNullable(storage.get(id));
     }
-
-    @Override
-    public boolean existsByNameIgnoreCase(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return false;
-        }
-        String normalized = name.trim();
-        return storage.values().stream().anyMatch(franchise -> franchise.name().equalsIgnoreCase(normalized));
-    }
 }

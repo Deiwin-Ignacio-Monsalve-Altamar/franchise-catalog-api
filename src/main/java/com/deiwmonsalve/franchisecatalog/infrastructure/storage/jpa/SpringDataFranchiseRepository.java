@@ -10,6 +10,4 @@ public interface SpringDataFranchiseRepository extends JpaRepository<FranchiseEn
     @Override
     @EntityGraph(attributePaths = {"branches", "branches.products"})
     Optional<FranchiseEntity> findById(UUID id);
-
-    boolean existsByNameIgnoreCase(String name);
 }
