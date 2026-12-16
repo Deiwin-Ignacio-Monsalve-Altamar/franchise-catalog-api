@@ -16,11 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @Primary
-public class PostgresFranchiseRepository implements FranchiseRepository {
+public class MySQLFranchiseRepository implements FranchiseRepository {
 
     private final SpringDataFranchiseRepository jpaRepository;
 
-    public PostgresFranchiseRepository(SpringDataFranchiseRepository jpaRepository) {
+    public MySQLFranchiseRepository(SpringDataFranchiseRepository jpaRepository) {
         this.jpaRepository = jpaRepository;
     }
 
@@ -62,5 +62,10 @@ public class PostgresFranchiseRepository implements FranchiseRepository {
                                         .map(p -> new Product(p.getId(), p.getName(), p.getStock()))
                                         .toList()))
                         .toList());
+    }
+
+    @Override
+    public boolean existsByNameIgnoreCase(String name) {
+        return jpaRepository.existsByNameIgnoreCase(name);
     }
 }
