@@ -1,6 +1,7 @@
 package com.deiwmonsalve.franchisecatalog.application.service;
 
 import com.deiwmonsalve.franchisecatalog.domain.exception.DuplicateResourceException;
+import com.deiwmonsalve.franchisecatalog.domain.exception.ResourceNotFoundException;
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
@@ -8,9 +9,7 @@ import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class FranchiseService {
@@ -49,8 +48,8 @@ public class FranchiseService {
         Franchise franchise = findFranchiseOrThrow(franchiseId);
         Branch branch = findBranchOrThrow(franchise, branchId);
 
-        Branch updatedBranch = branch.removeProduct(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        Branch updatedBranch =
+                branch.removeProduct(productId).orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
         saveUpdatedBranch(franchise, updatedBranch);
     }
@@ -58,14 +57,14 @@ public class FranchiseService {
     private Franchise findFranchiseOrThrow(UUID franchiseId) {
         return franchiseRepository
                 .findById(franchiseId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Franchise not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Franchise not found"));
     }
 
     private Branch findBranchOrThrow(Franchise franchise, UUID branchId) {
         return franchise.branches().stream()
                 .filter(branch -> branch.id().equals(branchId))
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Branch not found"));
     }
 
     private void saveUpdatedBranch(Franchise franchise, Branch updatedBranch) {

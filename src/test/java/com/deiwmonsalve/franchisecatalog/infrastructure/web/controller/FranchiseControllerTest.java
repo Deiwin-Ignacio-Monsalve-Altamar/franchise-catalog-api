@@ -1,8 +1,6 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
 import static org.hamcrest.Matchers.startsWith;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,10 +13,10 @@ import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
 import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
 import com.deiwmonsalve.franchisecatalog.infrastructure.storage.InMemoryFranchiseRepository;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.exception.GlobalExceptionHandler;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import jakarta.servlet.ServletException;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +39,7 @@ class FranchiseControllerTest {
         ObjectMapper objectMapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();
     }
@@ -60,6 +59,20 @@ class FranchiseControllerTest {
     }
 
     @Test
+    void shouldReturnConflictWhenCreatingDuplicateFranchise() throws Exception {
+        franchiseRepository.save(Franchise.create("Frisby"));
+
+        mockMvc.perform(
+                        post("/api/v1/franchises")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "  frisby  "}
+                                """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void shouldAddBranchToFranchise() throws Exception {
         Franchise saved = franchiseRepository.save(Franchise.create("Frisby"));
 
@@ -73,6 +86,20 @@ class FranchiseControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.result.id").value(startsWith("BR_")))
                 .andExpect(jsonPath("$.result.name").value("El Poblado"));
+    }
+
+    @Test
+    void shouldReturnConflictWhenAddingDuplicateBranchToFranchise() throws Exception {
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(Branch.create("El Poblado")));
+
+        mockMvc.perform(
+                        post("/api/v1/franchises/{franchiseId}/branches", ResourceIdCodec.encodeFranchiseId(saved.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "el poblado"}
+                                """))
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -108,6 +135,24 @@ class FranchiseControllerTest {
                 .andExpect(jsonPath("$.result.id").value(startsWith("PR_")))
                 .andExpect(jsonPath("$.result.name").value("Combo Chuleta"))
                 .andExpect(jsonPath("$.result.stock").value(25));
+    }
+
+    @Test
+    void shouldReturnConflictWhenAddingDuplicateProductToBranch() throws Exception {
+        Branch branch = Branch.create("El Poblado").addProduct(Product.create("Combo Chuleta", 25));
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "COMBO CHULETA", "stock": 10}
+                                """))
+                .andExpect(status().isConflict());
     }
 
     @Test
@@ -182,13 +227,10 @@ class FranchiseControllerTest {
     }
 
     @Test
-    void shouldRejectWhenResourceIdPrefixIsInvalid() {
+    void shouldRejectWhenResourceIdPrefixIsInvalid() throws Exception {
         String invalidFranchiseId = ResourceIdCodec.encodeBranchId(UUID.randomUUID());
 
-        ServletException exception = assertThrows(
-                ServletException.class,
-                () -> mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", invalidFranchiseId)));
-
-        assertInstanceOf(IllegalArgumentException.class, exception.getCause());
+        mockMvc.perform(get("/api/v1/franchises/{franchiseId}/max-stock-products", invalidFranchiseId))
+                .andExpect(status().isBadRequest());
     }
 }
