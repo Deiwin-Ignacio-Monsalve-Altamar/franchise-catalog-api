@@ -10,6 +10,8 @@ import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductReq
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductStockUpdatedResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.UpdateProductStockRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -17,6 +19,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -112,5 +115,28 @@ public class FranchiseController {
         return ApiResponse.of(franchiseService.getMaxStockProductsByFranchiseId(parsedFranchiseId).stream()
                 .map(BranchTopProductResponse::fromDomain)
                 .toList());
+    }
+
+    /**
+     * Updates the available stock of an existing product within a branch.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the target branch
+     * @param productId unique identifier of the product to update
+     * @param request payload containing the new stock value
+     * @return the updated product details with a confirmation message
+     */
+    @PatchMapping("/{franchiseId}/branches/{branchId}/products/{productId}/stock")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<ProductStockUpdatedResponse> updateProductStock(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId,
+            @PathVariable String productId,
+            @Valid @RequestBody UpdateProductStockRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+        UUID parsedProductId = ResourceIdCodec.decodeProductId(productId);
+        return ApiResponse.of(ProductStockUpdatedResponse.fromDomain(franchiseService.updateProductStock(
+                parsedFranchiseId, parsedBranchId, parsedProductId, request.stock())));
     }
 }
