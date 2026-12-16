@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.deiwmonsalve.franchisecatalog.domain.exception.DuplicateResourceException;
 import com.deiwmonsalve.franchisecatalog.domain.model.Branch;
 import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
 import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
@@ -144,5 +146,41 @@ class FranchiseServiceTest {
         assertThrows(
                 ResponseStatusException.class,
                 () -> franchiseService.getMaxStockProductsByFranchiseId(unknownFranchiseId));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenCreatingDuplicateFranchise() {
+        when(franchiseRepository.existsByNameIgnoreCase("subway")).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> {
+            franchiseService.createFranchise("subway");
+        });
+
+        verify(franchiseRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenAddingDuplicateBranchToSameFranchise() {
+        Franchise existingFranchise = Franchise.create("Subway").addBranch(Branch.create("Sucursal Norte"));
+        when(franchiseRepository.findById(existingFranchise.id())).thenReturn(Optional.of(existingFranchise));
+
+        assertThrows(DuplicateResourceException.class, () -> {
+            franchiseService.addBranch(existingFranchise.id(), "sucursal norte");
+        });
+
+        verify(franchiseRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenAddingDuplicateProductToSameBranch() {
+        Branch existingBranch = Branch.create("Sucursal Norte").addProduct(Product.create("Galleta", 10));
+        Franchise existingFranchise = Franchise.create("Subway").addBranch(existingBranch);
+        when(franchiseRepository.findById(existingFranchise.id())).thenReturn(Optional.of(existingFranchise));
+
+        assertThrows(DuplicateResourceException.class, () -> {
+            franchiseService.addProduct(existingFranchise.id(), existingBranch.id(), "galleta", 5);
+        });
+
+        verify(franchiseRepository, never()).save(any());
     }
 }

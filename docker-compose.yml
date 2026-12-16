@@ -1,7 +1,31 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: franchise-catalog-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-franchise_catalog}
+      POSTGRES_USER: ${DB_USERNAME:-franchise_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-franchise_pass}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-franchise_user} -d ${DB_NAME:-franchise_catalog}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   api:
     build: .
     container_name: franchise-catalog-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-franchise_catalog}
+      DB_USERNAME: ${DB_USERNAME:-franchise_user}
+      DB_PASSWORD: ${DB_PASSWORD:-franchise_pass}
     ports:
       - "8080:8080"
     healthcheck:
@@ -9,3 +33,6 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
+
+volumes:
+  postgres_data:
