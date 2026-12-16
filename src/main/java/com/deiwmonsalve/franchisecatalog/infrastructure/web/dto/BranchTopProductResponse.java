@@ -1,25 +1,20 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.dto;
 
-import java.util.UUID;
+import com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
 
 /**
- * Response payload representing the product with the highest stock for a specific branch.
+ * Response payload pairing a branch summary with its highest-stock product.
  *
- * @param branchId unique identifier of the branch
- * @param branchName name of the branch
- * @param productId unique identifier of the top-stocked product
- * @param productName name of the top-stocked product
- * @param stock highest inventory quantity available in the branch
+ * @param branch target branch summary
+ * @param product top-stocked product in the branch
  */
-public record BranchTopProductResponse(
-        UUID branchId, String branchName, UUID productId, String productName, int stock) {
-    public static BranchTopProductResponse fromDomain(
-            com.deiwmonsalve.franchisecatalog.domain.model.BranchTopProduct branchTopProduct) {
+public record BranchTopProductResponse(BranchSummaryResponse branch, ProductResponse product) {
+
+    public static BranchTopProductResponse fromDomain(BranchTopProduct item) {
         return new BranchTopProductResponse(
-                branchTopProduct.branchId(),
-                branchTopProduct.branchName(),
-                branchTopProduct.productId(),
-                branchTopProduct.productName(),
-                branchTopProduct.stock());
+                BranchSummaryResponse.of(item.branchId(), item.branchName()),
+                new ProductResponse(
+                        ResourceIdCodec.encodeProductId(item.productId()), item.productName(), item.stock()));
     }
 }

@@ -5,8 +5,8 @@ package com.deiwmonsalve.franchisecatalog.infrastructure.web.dto;
  *
  * @param message confirmation description of the completed operation
  */
-public record MessageResponse(String message) {
-    public static MessageResponse of(String message) {
-        return new MessageResponse(message);
+public record MessageResponse(String id, String message) {
+    public static MessageResponse of(String id, String message) {
+        return new MessageResponse(id, message);
     }
 }
