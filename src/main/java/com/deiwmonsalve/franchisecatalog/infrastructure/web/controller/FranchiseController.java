@@ -11,10 +11,13 @@ import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseRespons
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductStockUpdatedResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.UpdateNameRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.UpdateProductStockRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Past;
+
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -140,5 +143,20 @@ public class FranchiseController {
         UUID parsedProductId = ResourceIdCodec.decodeProductId(productId);
         return ApiResponse.of(ProductStockUpdatedResponse.fromDomain(franchiseService.updateProductStock(
                 parsedFranchiseId, parsedBranchId, parsedProductId, request.stock())));
+    }
+
+    /**
+     * Updates the name of an existing franchise.
+     *
+     * @param franchiseId unique identifier of the franchise to update
+     * @param request payload containing the new franchise name
+     * @return the updated franchise details
+     */
+    @PatchMapping("/{franchiseId}/name")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<FranchiseResponse> updateFranchiseName(
+            @PathVariable String franchiseId, @Valid @RequestBody UpdateNameRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        return ApiResponse.of(FranchiseResponse.fromDomain(franchiseService.updateFranchiseName(parsedFranchiseId, request.name())));
     }
 }

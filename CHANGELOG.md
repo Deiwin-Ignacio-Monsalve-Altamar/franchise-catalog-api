@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Documentation
+### Added
+- Added `PATCH /api/v1/franchises/{franchiseId}/name` endpoint to rename an existing franchise, including duplicate name validation.
+
 - Added the AWS deployment guide with Terraform (`init`, `plan`, `apply`, `destroy`)
 
 ## [1.1.0] - 2026-12-16
