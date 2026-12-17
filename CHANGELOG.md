@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- Added `POST /api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch` endpoint to add multiple products with duplicate validation (within the batch and against existing branch products).
+- Added `PATCH /api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` endpoint to rename an existing product, including duplicate name validation within the branch.
+- Added `PATCH /api/v1/franchises/{franchiseId}/branches/{branchId}/name` endpoint to rename an existing branch.
+- Added `PATCH /api/v1/franchises/{franchiseId}/name` endpoint to rename an existing franchise, including duplicate name validation.
+- Added the AWS deployment guide with Terraform (`init`, `plan`, `apply`, `destroy`)
+
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

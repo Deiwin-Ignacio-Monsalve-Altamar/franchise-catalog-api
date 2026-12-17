@@ -293,4 +293,260 @@ class FranchiseControllerTest {
                                 """))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void shouldUpdateBranchName() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+        String encodedFranchiseId = ResourceIdCodec.encodeFranchiseId(saved.id());
+        String encodedBranchId = ResourceIdCodec.encodeBranchId(branch.id());
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        encodedFranchiseId,
+                                        encodedBranchId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Sede Laureles"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.id").value(encodedBranchId))
+                .andExpect(jsonPath("$.result.name").value("Sede Laureles"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBranchNameWithBlankValue() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "   "}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnConflictWhenUpdatingBranchNameToDuplicate() throws Exception {
+        Branch branchOne = Branch.create("El Poblado");
+        Branch branchTwo = Branch.create("Laureles");
+        Franchise saved = franchiseRepository.save(
+                Franchise.create("Frisby").addBranch(branchOne).addBranch(branchTwo));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branchOne.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "laureles"}
+                                """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingNameOfUnknownBranch() throws Exception {
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby"));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(UUID.randomUUID()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Sede Laureles"}
+                                """))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldUpdateProductName() throws Exception {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+        String encodedFranchiseId = ResourceIdCodec.encodeFranchiseId(saved.id());
+        String encodedBranchId = ResourceIdCodec.encodeBranchId(branch.id());
+        String encodedProductId = ResourceIdCodec.encodeProductId(product.id());
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name",
+                                        encodedFranchiseId,
+                                        encodedBranchId,
+                                        encodedProductId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Combo Especial"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.id").value(encodedProductId))
+                .andExpect(jsonPath("$.result.name").value("Combo Especial"))
+                .andExpect(jsonPath("$.result.stock").value(25));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingProductNameWithBlankValue() throws Exception {
+        Product product = Product.create("Combo Chuleta", 25);
+        Branch branch = Branch.create("El Poblado").addProduct(product);
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()),
+                                        ResourceIdCodec.encodeProductId(product.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "   "}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnConflictWhenUpdatingProductNameToDuplicate() throws Exception {
+        Product productOne = Product.create("Combo Chuleta", 25);
+        Product productTwo = Product.create("Gaseosa", 10);
+        Branch branch = Branch.create("El Poblado").addProduct(productOne).addProduct(productTwo);
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()),
+                                        ResourceIdCodec.encodeProductId(productOne.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "gaseosa"}
+                                """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingNameOfUnknownProduct() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()),
+                                        ResourceIdCodec.encodeProductId(UUID.randomUUID()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Combo Especial"}
+                                """))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldAddProductsBatchToBranch() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {
+                                  "products": [
+                                    {"name": "Combo Chuleta", "stock": 25},
+                                    {"name": "Gaseosa", "stock": 100}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.result.length()").value(2))
+                .andExpect(jsonPath("$.result[0].id").value(startsWith("PR_")))
+                .andExpect(jsonPath("$.result[0].name").value("Combo Chuleta"))
+                .andExpect(jsonPath("$.result[0].stock").value(25))
+                .andExpect(jsonPath("$.result[1].name").value("Gaseosa"))
+                .andExpect(jsonPath("$.result[1].stock").value(100));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenBatchProductsListIsEmpty() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"products": []}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnConflictWhenBatchContainsDuplicateNames() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {
+                                  "products": [
+                                    {"name": "Gaseosa", "stock": 10},
+                                    {"name": "gaseosa", "stock": 20}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldReturnConflictWhenBatchContainsExistingProductName() throws Exception {
+        Branch branch = Branch.create("El Poblado").addProduct(Product.create("Gaseosa", 10));
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        post(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {
+                                  "products": [
+                                    {"name": "Combo Chuleta", "stock": 25},
+                                    {"name": "GASEOSA", "stock": 50}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isConflict());
+    }
 }

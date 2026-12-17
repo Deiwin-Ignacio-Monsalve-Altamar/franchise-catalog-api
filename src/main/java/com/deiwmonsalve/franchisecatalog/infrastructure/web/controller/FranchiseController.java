@@ -1,16 +1,19 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
 import com.deiwmonsalve.franchisecatalog.application.service.FranchiseService;
+import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ApiResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchTopProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateBranchRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateFranchiseRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductRequest;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductsBatchRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductStockUpdatedResponse;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.UpdateNameRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.UpdateProductStockRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -87,6 +90,35 @@ public class FranchiseController {
     }
 
     /**
+     * Adds multiple products with initial stock to an existing branch in a single atomic operation.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the target branch
+     * @param request payload containing the list of products to create
+     * @return the newly created products with their generated identifiers
+     */
+    @PostMapping("/{franchiseId}/branches/{branchId}/products/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<List<ProductResponse>> addProductsBatch(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId,
+            @Valid @RequestBody CreateProductsBatchRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+
+        List<Product> productsToCreate = request.products().stream()
+                .map(item -> Product.create(item.name().trim(), item.stock()))
+                .toList();
+
+        List<ProductResponse> created =
+                franchiseService.addProductsToBranch(parsedFranchiseId, parsedBranchId, productsToCreate).stream()
+                        .map(ProductResponse::fromDomain)
+                        .toList();
+
+        return ApiResponse.of(created);
+    }
+
+    /**
      * Delete a product from an existing branch.
      *
      * @param franchiseId unique identifier of the parent franchise
@@ -140,5 +172,64 @@ public class FranchiseController {
         UUID parsedProductId = ResourceIdCodec.decodeProductId(productId);
         return ApiResponse.of(ProductStockUpdatedResponse.fromDomain(franchiseService.updateProductStock(
                 parsedFranchiseId, parsedBranchId, parsedProductId, request.stock())));
+    }
+
+    /**
+     * Updates the name of an existing franchise.
+     *
+     * @param franchiseId unique identifier of the franchise to update
+     * @param request payload containing the new franchise name
+     * @return the updated franchise details
+     */
+    @PatchMapping("/{franchiseId}/name")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<FranchiseResponse> updateFranchiseName(
+            @PathVariable String franchiseId, @Valid @RequestBody UpdateNameRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        return ApiResponse.of(
+                FranchiseResponse.fromDomain(franchiseService.updateFranchiseName(parsedFranchiseId, request.name())));
+    }
+
+    /**
+     * Updates the name of an existing branch with in a franchise.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the branch to update
+     * @param request payload containing the new branch name
+     * @return the updated branch details
+     */
+    @PatchMapping("/{franchiseId}/branches/{branchId}/name")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<BranchResponse> updateBranchName(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId,
+            @Valid @RequestBody UpdateNameRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+        return ApiResponse.of(BranchResponse.fromDomain(
+                franchiseService.updateBranchName(parsedFranchiseId, parsedBranchId, request.name())));
+    }
+
+    /**
+     * Updates the name of an existing product.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the target branch
+     * @param productId unique identifier of the product to update
+     * @param request payload containing the new product name
+     * @return the updated product details
+     */
+    @PatchMapping("/{franchiseId}/branches/{branchId}/products/{productId}/name")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<ProductResponse> updateProductName(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId,
+            @PathVariable String productId,
+            @Valid @RequestBody UpdateNameRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+        UUID parsedProductId = ResourceIdCodec.decodeProductId(productId);
+        return ApiResponse.of(ProductResponse.fromDomain(franchiseService.updateProductName(
+                parsedFranchiseId, parsedBranchId, parsedProductId, request.name())));
     }
 }
