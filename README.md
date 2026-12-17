@@ -286,7 +286,6 @@ Updates the name of an existing branch without changing its identifier or produc
         "result": {
             "id": "BR_7c9e6679-7425-40de-944b-e07fc1f90ae7",
             "name": "Sede Laureles",
-            "products": []
         }
     }
     ```
