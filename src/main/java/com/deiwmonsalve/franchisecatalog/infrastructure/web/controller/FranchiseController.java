@@ -158,4 +158,24 @@ public class FranchiseController {
         return ApiResponse.of(
                 FranchiseResponse.fromDomain(franchiseService.updateFranchiseName(parsedFranchiseId, request.name())));
     }
+
+    /**
+     * Updates the name of an existing branch with in a franchise.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the branch to update
+     * @param request payload containing the new branch name
+     * @return the updated branch details
+     */
+    @PatchMapping("/{franchiseId}/branches/{branchId}/name")
+    @ResponseStatus(HttpStatus.OK)
+    public ApiResponse<BranchResponse> updateBranchName(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId,
+            @Valid @RequestBody UpdateNameRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+        return ApiResponse.of(BranchResponse.fromDomain(
+                franchiseService.updateBranchName(parsedFranchiseId, parsedBranchId, request.name())));
+    }
 }

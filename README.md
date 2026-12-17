@@ -94,6 +94,7 @@ Base URL: `http://localhost:8080/api/v1/franchises`
 | `DELETE` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | Delete a product from a branch | `200 OK` |
 | `GET` | `/api/v1/franchises/{franchiseId}/max-stock-products` | Get the highest-stock product for each branch in a franchise | `200 OK` |
 | `PATCH` | `/api/v1/franchises/{franchiseId}/name` | Update a franchise's name | `200 OK` |
+| `PATCH` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/name` | Update a branch's name | `200 OK` |
 
 
 ### 1. Create a Franchise
@@ -265,6 +266,30 @@ Updates the name of an existing franchise without changing its identifier. Retur
         }
     }
   ```
+
+### 8. Update Branch Name
+
+Updates the name of an existing branch without changing its identifier or products.
+
+- **Endpoint:** `PATCH /api/v1/franchises/{franchiseId}/branches/{branchId}/name`
+- **Request:**
+  ```bash
+  curl -X PATCH http://localhost:8080/api/v1/franchises/FR_550e8400-e29b-41d4-a716-446655440000/branches/BR_7c9e6679-7425-40de-944b-e07fc1f90ae7/name \
+    -H "Content-Type: application/json" \
+    -d '{
+      "name": "Sede Laureles"
+    }'
+    ```
+- **Response:**
+    ```
+    {
+        "result": {
+            "id": "BR_7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "name": "Sede Laureles",
+            "products": []
+        }
+    }
+    ```
 
 ### Error Responses
 

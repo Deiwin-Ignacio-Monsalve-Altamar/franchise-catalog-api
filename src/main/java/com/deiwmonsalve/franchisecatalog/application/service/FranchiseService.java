@@ -107,4 +107,21 @@ public class FranchiseService {
         Franchise updatedFranchise = franchise.updateName(trimmedName);
         return franchiseRepository.save(updatedFranchise);
     }
+
+    @Transactional
+    public Branch updateBranchName(UUID franchiseId, UUID branchId, String newName) {
+        String trimmedName = newName.trim();
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
+        Branch branch = findBranchOrThrow(franchise, branchId);
+
+        if (!branch.name().equalsIgnoreCase(trimmedName)
+                && franchise.branches().stream().anyMatch(b -> b.name().equalsIgnoreCase(trimmedName))) {
+            throw new DuplicateResourceException("Branch name already exists");
+        }
+
+        Branch updatedBranch = branch.rename(trimmedName);
+        saveUpdatedBranch(franchise, updatedBranch);
+
+        return updatedBranch;
+    }
 }
