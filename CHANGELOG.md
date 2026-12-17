@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-17
+
+### Added
+- Added **Flyway** (`V1__init.sql`) for database schema migrations and `FranchiseCatalogIntegrationTest` with **Testcontainers** (`mysql:8.0`) to validate persistence and atomic batch rollbacks.
+
+### Changed
+- Switched Hibernate to `ddl-auto=validate` and updated `README.md` with Testcontainers and Docker execution instructions.
+- Aligned OpenAPI / Swagger metadata version with `1.3.0`.
+- Updated the AWS Terraform deployment guide in `README.md` to document configuring `db_password` via the `TF_VAR_db_password` environment variable.
+
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

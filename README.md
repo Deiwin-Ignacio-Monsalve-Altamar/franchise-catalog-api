@@ -8,7 +8,7 @@ RESTful API built with **Java 21**, **Spring Boot**, and **Hexagonal Architectur
 - **Framework:** Spring Boot 3.4.x (Spring Web, Spring Data JPA, Jakarta Validation)
 - **Database & Migrations:** MySQL 8, Flyway
 - **Documentation:** Springdoc OpenAPI / Swagger UI
-- **Code Quality & Testing:** Spotless (Palantir Java Format), JUnit 5, Mockito, MockMvc, k6
+- **Code Quality & Testing:** Spotless (Palantir Java Format), JUnit 5, Mockito, MockMvc.
 - **Containerization:** Multi-stage `Dockerfile` (layered JAR) & Docker Compose
 
 ## Architecture
@@ -369,12 +369,25 @@ Example `404 Not Found` response:
 
 ## Testing & Code Formatting
 
-### Unit & Controller Tests
+### Unit, Integration Tests (Testcontainers) & Controller Tests
 
-Run the full JUnit 5 test suite (domain, application service, and `MockMvc` web controller tests):
+`FranchiseCatalogIntegrationTest` starts a real **MySQL 8.0** container via Testcontainers to verify Flyway migrations, JPA schema validation (`ddl-auto=validate`), and atomic batch rollbacks. **Docker must be running** before executing it:
 
 ```bash
-./mvnw test
+./mvnw test -Dtest=FranchiseCatalogIntegrationTest
+```
+
+> **Note (macOS / Docker Desktop 29.x):** If Testcontainers fails to connect to the Docker socket or returns a `400` API version error, pass the socket path and API version:
+> ```bash
+> DOCKER_HOST=unix://$HOME/.docker/run/docker.sock \
+> TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock \
+> ./mvnw test -Dtest=FranchiseCatalogIntegrationTest -Dapi.version=1.44
+> ```
+
+To run only the fast unit and controller tests **without Docker**:
+
+```bash
+./mvnw test -Dtest='!*IntegrationTest'
 ```
 
 ### Code Formatting (Spotless)
@@ -401,7 +414,7 @@ This project enforces consistent Java formatting using **Spotless** (Palantir Ja
 
 ## AWS Deployment (Terraform)
 
-I added a Terraform setup under `terraform/` to spin up the whole environment in AWS without doing manual console configuration:
+Add a Terraform setup under `terraform/` to spin up the whole environment in AWS without doing manual console configuration:
 
 - **EC2 (`t3.micro`, Amazon Linux 2023):** runs the Docker container on port `80`.
 - **RDS MySQL 8.0 (`db.t4g.micro`):** database instance (`franchise-catalog-tf-db`).
@@ -410,7 +423,15 @@ I added a Terraform setup under `terraform/` to spin up the whole environment in
 
 ### How to run it
 
-```bash
+> **Note:** Each deployment creates its own RDS MySQL instance. You must provide your own master password (`db_password`) — it is intentionally not stored in this repository.
+
+1. Set your database password as an environment variable:
+   ```bash
+   export TF_VAR_db_password="YourStrongPassword123!"
+
+- Then:
+
+```
 cd terraform
 terraform init
 terraform plan -var="db_password=YOUR_DB_PASSWORD"
@@ -419,21 +440,10 @@ terraform apply -var="db_password=YOUR_DB_PASSWORD" -auto-approve
 
 At the end of the apply, Terraform prints swagger_ui_url, api_base_url, and rds_endpoint. Give it a couple of minutes after EC2 comes up so user_data.sh finishes building the container.
 
-### E2E Verification on AWS
-
-| Step | Method | Endpoint | Payload | Expected / Actual Result |
-|---|---|---|---|---|
-| 1 | `POST` | `/api/v1/franchises` | `{"name": "Exito E2E"}` | Created franchise `FR_bf0be0d8-39c0-46d4-a2af-9dcdf5ac95d1` |
-| 2 | `POST` | `/api/v1/franchises/{franchiseId}/branches` | `{"name": "Sede Belen"}` | Created branch `BR_3e1d8af9-1303-4eb5-917c-c031ecd8fba3` |
-| 3 | `POST` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products` | `{"name": "Combo Especial", "stock": 10}` | Created product `PR_baccfec3-74ab-467c-823e-afb98c3c2a20` with stock `10` |
-| 4 | `PATCH` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | `{"stock": 50}` | `"Product stock updated successfully"` (stock set to `50`) |
-| 5 | `GET` | `/api/v1/franchises/{franchiseId}/max-stock-products` | — | Returned `Combo Especial` (stock `50`) under `Sede Belen` |
-| 6 | `DELETE` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | — | `"Product deleted successfully"` |
-
 ### Tear down
 Once I finished testing, I tore everything down to avoid keeping RDS and EC2 billing unnecessarily:
 
-```bash
+```
 terraform destroy -var="db_password=YOUR_DB_PASSWORD" -auto-approve
 ```
 
