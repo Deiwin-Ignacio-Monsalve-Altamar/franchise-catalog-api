@@ -53,4 +53,8 @@ public record Franchise(UUID id, String name, List<Branch> branches) {
                 .toList();
         return new Franchise(this.id, this.name, updatedBranches);
     }
+
+    public Franchise updateName(String newName) {
+        return new Franchise(this.id, newName, this.branches);
+    }
 }

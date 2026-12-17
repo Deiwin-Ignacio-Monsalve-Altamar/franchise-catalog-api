@@ -94,4 +94,17 @@ public class FranchiseService {
                         .findFirst())
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
     }
+
+    @Transactional
+    public Franchise updateFranchiseName(UUID franchiseId, String newName) {
+        String trimmedName = newName.trim();
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
+
+        if (!franchise.name().equalsIgnoreCase(trimmedName)
+                && franchiseRepository.existsByNameIgnoreCase(trimmedName)) {
+            throw new DuplicateResourceException("Franchise name already exists");
+        }
+        Franchise updatedFranchise = franchise.updateName(trimmedName);
+        return franchiseRepository.save(updatedFranchise);
+    }
 }

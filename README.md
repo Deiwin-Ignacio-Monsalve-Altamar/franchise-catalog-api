@@ -93,6 +93,7 @@ Base URL: `http://localhost:8080/api/v1/franchises`
 | `PATCH` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock` | Partially update a product's stock | `200 OK` |
 | `DELETE` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}` | Delete a product from a branch | `200 OK` |
 | `GET` | `/api/v1/franchises/{franchiseId}/max-stock-products` | Get the highest-stock product for each branch in a franchise | `200 OK` |
+| `PATCH` | `/api/v1/franchises/{franchiseId}/name` | Update a franchise's name | `200 OK` |
 
 
 ### 1. Create a Franchise
@@ -243,7 +244,27 @@ Retrieves the product with the highest available stock for each branch belonging
     ]
   }
   ```
+### 7. Update Franchise Name
 
+Updates the name of an existing franchise without changing its identifier. Returns `409 Conflict` (or duplicate error) if another franchise already uses the same name.
+
+- **Endpoint:** `PATCH /api/v1/franchises/{franchiseId}/name`
+- **Request:**
+  ```bash
+  curl -X PATCH http://localhost:8080/api/v1/franchises/FR_4c2017c8-27f8-44c3-882a-cbb498994dd1/name \
+    -H "Content-Type: application/json" \
+    -d '{
+      "name": "Franquicia Renovada"
+    }'
+- **Response (`200 OK`):**
+  ```json
+    {
+        "result": {
+            "id": "FR_4c2017c8-27f8-44c3-882a-cbb498994dd1",
+            "name": "Franquicia Renovada"
+        }
+    }
+  ```
 
 ### Error Responses
 
@@ -260,6 +281,7 @@ Example `404 Not Found` response:
   "message": "Product not found",
 }
 ```
+
 
 ## Testing & Code Formatting
 
