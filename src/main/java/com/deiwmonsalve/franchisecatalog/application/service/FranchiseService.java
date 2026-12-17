@@ -8,8 +8,12 @@ import com.deiwmonsalve.franchisecatalog.domain.model.Franchise;
 import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.domain.repository.FranchiseRepository;
 import jakarta.transaction.Transactional;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -147,5 +151,38 @@ public class FranchiseService {
         saveUpdatedBranch(franchise, updatedBranch);
 
         return updatedProduct;
+    }
+
+    @Transactional
+    public List<Product> addProductsToBranch(UUID franchiseId, UUID branchId, List<Product> newProducts) {
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
+        Branch branch = findBranchOrThrow(franchise, branchId);
+
+        Set<String> existingNames = branch.products().stream()
+                .map(product -> product.name().trim().toLowerCase())
+                .collect(Collectors.toSet());
+
+        Set<String> batchNames = new HashSet<>();
+        Branch updatedBranch = branch;
+        List<Product> createdProducts = new ArrayList<>(newProducts.size());
+
+        for (Product product : newProducts) {
+            String trimedName = product.name().trim();
+            String normalizedName = product.name().trim().toLowerCase();
+
+            if (!batchNames.add(normalizedName)) {
+                throw new DuplicateResourceException("Duplicate product name in batch: " + trimedName);
+            }
+            if (existingNames.contains(normalizedName)) {
+                throw new DuplicateResourceException("Product name already exists: " + trimedName);
+            }
+
+            Product newProduct = Product.create(trimedName, product.stock());
+            updatedBranch = updatedBranch.addProduct(newProduct);
+            createdProducts.add(newProduct);
+        }
+
+        saveUpdatedBranch(franchise, updatedBranch);
+        return createdProducts;
     }
 }

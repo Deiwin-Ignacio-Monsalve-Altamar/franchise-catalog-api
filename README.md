@@ -96,6 +96,7 @@ Base URL: `http://localhost:8080/api/v1/franchises`
 | `PATCH` | `/api/v1/franchises/{franchiseId}/name` | Update a franchise's name | `200 OK` |
 | `PATCH` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/name` | Update a branch's name | `200 OK` |
 | `PATCH` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` | Update a product's name | `200 OK` |
+| `POST` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch` | Add multiple products to a branch atomically | `201 Created` |
 
 
 ### 1. Create a Franchise
@@ -312,6 +313,41 @@ Updates the name of an existing product without changing its identifier or stock
             "stock": 50
         }
     }
+    ```
+
+### 10. Add Products in Batch
+
+Adds multiple products with initial stock (`stock >= 0`) to an existing branch in a single atomic transaction. Returns `409 Conflict` (and rolls back the entire batch) if the payload contains duplicate names or any name that already exists in the branch.
+
+- **Endpoint:** `POST /api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch`
+- **Request:**
+  ```bash
+  curl -X POST http://localhost:8080/api/v1/franchises/FR_550e8400-e29b-41d4-a716-446655440000/branches/BR_7c9e6679-7425-40de-944b-e07fc1f90ae7/products/batch \
+    -H "Content-Type: application/json" \
+    -d '{
+      "products": [
+        { "name": "Combo Chuleta", "stock": 25 },
+        { "name": "Gaseosa", "stock": 100 }
+      ]
+    }'
+    ```
+
+- **Response:**
+    ```
+        {
+            "result": [
+                {
+                "id": "PR_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+                "name": "Combo Chuleta",
+                "stock": 25
+                },
+                {
+                "id": "PR_a2c3d4e5-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+                "name": "Gaseosa",
+                "stock": 100
+                }
+            ]
+        }
     ```
 
 ### Error Responses
