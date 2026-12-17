@@ -21,7 +21,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Franchise Catalog API")
-                        .version("1.0.0")
+                        .version("1.2.1")
                         .description("REST API built with Java 21, Spring Boot, and Hexagonal Architecture "
                                 + "to manage franchises, branches, and product inventory.")
                         .contact(new Contact().name("Deiwin Monsalve").email("deiwin1987@gmail.com"))
