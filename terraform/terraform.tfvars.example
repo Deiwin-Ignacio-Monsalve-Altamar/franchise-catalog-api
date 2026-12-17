@@ -1,0 +1,4 @@
+aws_region   = "us-east-1"
+project_name = "franchise-catalog-tf"
+db_username  = "admin"
+db_password  = "CHANGE_ME_STRONG_PASSWORD"
