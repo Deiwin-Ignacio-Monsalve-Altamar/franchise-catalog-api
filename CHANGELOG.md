@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-16
+
+### Added
+- **Terraform IaC:** Added `terraform/` configuration (`main.tf`, `variables.tf`, `outputs.tf`, `user_data.sh`) to provision AWS Security Groups, RDS MySQL 8.0 (`db.t4g.micro`), and EC2 (`t3.micro`).
+- **Automated Deployment:** Configured `user_data.sh` to install Docker, set up 2 GB swap, build the image, and run the container connected to RDS.
+- **`.gitignore`:** Excluded local and sensitive Terraform files (`.terraform/`, `*.tfstate*`, `*.tfvars`).
+
+
 ## [1.0.0] - 16 May 2026
 
 ### Added
