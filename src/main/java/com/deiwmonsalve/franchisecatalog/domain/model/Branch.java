@@ -57,4 +57,11 @@ public record Branch(UUID id, String name, List<Product> products) {
     public Branch rename(String newName) {
         return new Branch(this.id, newName, this.products);
     }
+
+    public Branch replaceProduct(Product updatedProduct) {
+        List<Product> updatedProducts = this.products.stream()
+                .map(p -> p.id().equals(updatedProduct.id()) ? updatedProduct : p)
+                .toList();
+        return new Branch(this.id, this.name, updatedProducts);
+    }
 }

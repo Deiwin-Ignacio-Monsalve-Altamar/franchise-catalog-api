@@ -124,4 +124,28 @@ public class FranchiseService {
 
         return updatedBranch;
     }
+
+    @Transactional
+    public Product updateProductName(UUID franchiseId, UUID branchId, UUID productId, String newName) {
+        String trimmedName = newName.trim();
+        Franchise franchise = findFranchiseOrThrow(franchiseId);
+        Branch branch = findBranchOrThrow(franchise, branchId);
+
+        Product product = branch.products().stream()
+                .filter(p -> p.id().equals(productId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+
+        boolean productNameExists = branch.products().stream()
+                .anyMatch(p -> p.name().equalsIgnoreCase(trimmedName) && !p.id().equals(productId));
+        if (productNameExists) {
+            throw new DuplicateResourceException("Product name already exists");
+        }
+
+        Product updatedProduct = product.rename(trimmedName);
+        Branch updatedBranch = branch.replaceProduct(updatedProduct);
+        saveUpdatedBranch(franchise, updatedBranch);
+
+        return updatedProduct;
+    }
 }
