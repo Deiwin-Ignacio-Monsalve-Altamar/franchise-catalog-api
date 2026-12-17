@@ -95,6 +95,7 @@ Base URL: `http://localhost:8080/api/v1/franchises`
 | `GET` | `/api/v1/franchises/{franchiseId}/max-stock-products` | Get the highest-stock product for each branch in a franchise | `200 OK` |
 | `PATCH` | `/api/v1/franchises/{franchiseId}/name` | Update a franchise's name | `200 OK` |
 | `PATCH` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/name` | Update a branch's name | `200 OK` |
+| `PATCH` | `/api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` | Update a product's name | `200 OK` |
 
 
 ### 1. Create a Franchise
@@ -286,6 +287,29 @@ Updates the name of an existing branch without changing its identifier or produc
         "result": {
             "id": "BR_7c9e6679-7425-40de-944b-e07fc1f90ae7",
             "name": "Sede Laureles",
+        }
+    }
+    ```
+### 9. Update Product Name
+
+Updates the name of an existing product without changing its identifier or stock. Returns `409 Conflict` if another product in the same branch already uses that name.
+
+- **Endpoint:** `PATCH /api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name`
+- **Request:**
+  ```bash
+  curl -X PATCH http://localhost:8080/api/v1/franchises/FR_550e8400-e29b-41d4-a716-446655440000/branches/BR_7c9e6679-7425-40de-944b-e07fc1f90ae7/products/PR_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d/name \
+    -H "Content-Type: application/json" \
+    -d '{
+      "name": "Combo Especial"
+    }'
+    ```
+- **Response:**
+    ```
+    {
+        "result": {
+            "id": "PR_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+            "name": "Combo Especial",
+            "stock": 50
         }
     }
     ```

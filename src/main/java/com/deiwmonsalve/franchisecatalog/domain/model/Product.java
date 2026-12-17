@@ -13,4 +13,8 @@ public record Product(UUID id, String name, int stock) {
         }
         return new Product(this.id, this.name, newStock);
     }
+
+    public Product rename(String newName) {
+        return new Product(this.id, newName, this.stock);
+    }
 }
