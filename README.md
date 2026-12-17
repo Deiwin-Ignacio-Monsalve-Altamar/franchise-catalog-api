@@ -8,7 +8,7 @@ RESTful API built with **Java 21**, **Spring Boot**, and **Hexagonal Architectur
 - **Framework:** Spring Boot 3.4.x (Spring Web, Spring Data JPA, Jakarta Validation)
 - **Database & Migrations:** MySQL 8, Flyway
 - **Documentation:** Springdoc OpenAPI / Swagger UI
-- **Code Quality & Testing:** Spotless (Palantir Java Format), JUnit 5, Mockito, MockMvc, k6
+- **Code Quality & Testing:** Spotless (Palantir Java Format), JUnit 5, Mockito, MockMvc.
 - **Containerization:** Multi-stage `Dockerfile` (layered JAR) & Docker Compose
 
 ## Architecture
@@ -369,12 +369,25 @@ Example `404 Not Found` response:
 
 ## Testing & Code Formatting
 
-### Unit & Controller Tests
+### Unit, Integration Tests (Testcontainers) & Controller Tests
 
-Run the full JUnit 5 test suite (domain, application service, and `MockMvc` web controller tests):
+`FranchiseCatalogIntegrationTest` starts a real **MySQL 8.0** container via Testcontainers to verify Flyway migrations, JPA schema validation (`ddl-auto=validate`), and atomic batch rollbacks. **Docker must be running** before executing it:
 
 ```bash
-./mvnw test
+./mvnw test -Dtest=FranchiseCatalogIntegrationTest
+```
+
+> **Note (macOS / Docker Desktop 29.x):** If Testcontainers fails to connect to the Docker socket or returns a `400` API version error, pass the socket path and API version:
+> ```bash
+> DOCKER_HOST=unix://$HOME/.docker/run/docker.sock \
+> TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock \
+> ./mvnw test -Dtest=FranchiseCatalogIntegrationTest -Dapi.version=1.44
+> ```
+
+To run only the fast unit and controller tests **without Docker**:
+
+```bash
+./mvnw test -Dtest='!*IntegrationTest'
 ```
 
 ### Code Formatting (Spotless)
