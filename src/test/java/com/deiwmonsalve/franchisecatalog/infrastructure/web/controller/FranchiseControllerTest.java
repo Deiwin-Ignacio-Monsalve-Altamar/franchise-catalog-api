@@ -293,4 +293,81 @@ class FranchiseControllerTest {
                                 """))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void shouldUpdateBranchName() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+        String encodedFranchiseId = ResourceIdCodec.encodeFranchiseId(saved.id());
+        String encodedBranchId = ResourceIdCodec.encodeBranchId(branch.id());
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        encodedFranchiseId,
+                                        encodedBranchId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Sede Laureles"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.id").value(encodedBranchId))
+                .andExpect(jsonPath("$.result.name").value("Sede Laureles"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingBranchNameWithBlankValue() throws Exception {
+        Branch branch = Branch.create("El Poblado");
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby").addBranch(branch));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branch.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "   "}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnConflictWhenUpdatingBranchNameToDuplicate() throws Exception {
+        Branch branchOne = Branch.create("El Poblado");
+        Branch branchTwo = Branch.create("Laureles");
+        Franchise saved = franchiseRepository.save(
+                Franchise.create("Frisby").addBranch(branchOne).addBranch(branchTwo));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(branchOne.id()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "laureles"}
+                                """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingNameOfUnknownBranch() throws Exception {
+        Franchise saved = franchiseRepository.save(Franchise.create("Frisby"));
+
+        mockMvc.perform(
+                        patch(
+                                        "/api/v1/franchises/{franchiseId}/branches/{branchId}/name",
+                                        ResourceIdCodec.encodeFranchiseId(saved.id()),
+                                        ResourceIdCodec.encodeBranchId(UUID.randomUUID()))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"name": "Sede Laureles"}
+                                """))
+                .andExpect(status().isNotFound());
+    }
 }

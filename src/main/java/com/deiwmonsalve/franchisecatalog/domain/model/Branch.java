@@ -53,4 +53,8 @@ public record Branch(UUID id, String name, List<Product> products) {
 
         return new Branch(this.id, this.name, updatedProducts);
     }
+
+    public Branch rename(String newName) {
+        return new Branch(this.id, newName, this.products);
+    }
 }
