@@ -1,12 +1,14 @@
 package com.deiwmonsalve.franchisecatalog.infrastructure.web.controller;
 
 import com.deiwmonsalve.franchisecatalog.application.service.FranchiseService;
+import com.deiwmonsalve.franchisecatalog.domain.model.Product;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ApiResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.BranchTopProductResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateBranchRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateFranchiseRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductRequest;
+import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.CreateProductsBatchRequest;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.FranchiseResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.MessageResponse;
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.ProductResponse;
@@ -85,6 +87,35 @@ public class FranchiseController {
         UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
         return ApiResponse.of(ProductResponse.fromDomain(
                 franchiseService.addProduct(parsedFranchiseId, parsedBranchId, request.name(), request.stock())));
+    }
+
+    /**
+     * Adds multiple products with initial stock to an existing branch in a single atomic operation.
+     *
+     * @param franchiseId unique identifier of the parent franchise
+     * @param branchId unique identifier of the target branch
+     * @param request payload containing the list of products to create
+     * @return the newly created products with their generated identifiers
+     */
+    @PostMapping("/{franchiseId}/branches/{branchId}/products/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<List<ProductResponse>> addProductsBatch(
+            @PathVariable String franchiseId,
+            @PathVariable String branchId,
+            @Valid @RequestBody CreateProductsBatchRequest request) {
+        UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
+        UUID parsedBranchId = ResourceIdCodec.decodeBranchId(branchId);
+
+        List<Product> productsToCreate = request.products().stream()
+                .map(item -> Product.create(item.name().trim(), item.stock()))
+                .toList();
+
+        List<ProductResponse> created =
+                franchiseService.addProductsToBranch(parsedFranchiseId, parsedBranchId, productsToCreate).stream()
+                        .map(ProductResponse::fromDomain)
+                        .toList();
+
+        return ApiResponse.of(created);
     }
 
     /**

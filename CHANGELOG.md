@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Added `POST /api/v1/franchises/{franchiseId}/branches/{branchId}/products/batch` endpoint to add multiple products with duplicate validation (within the batch and against existing branch products).
 - Added `PATCH /api/v1/franchises/{franchiseId}/branches/{branchId}/products/{productId}/name` endpoint to rename an existing product, including duplicate name validation within the branch.
 - Added `PATCH /api/v1/franchises/{franchiseId}/branches/{branchId}/name` endpoint to rename an existing branch.
 - Added `PATCH /api/v1/franchises/{franchiseId}/name` endpoint to rename an existing franchise, including duplicate name validation.
