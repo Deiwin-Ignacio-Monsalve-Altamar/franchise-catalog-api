@@ -100,7 +100,8 @@ public class FranchiseService {
         String trimmedName = newName.trim();
         Franchise franchise = findFranchiseOrThrow(franchiseId);
 
-        if (!franchise.name().equalsIgnoreCase(trimmedName) && franchiseRepository.existsByNameIgnoreCase(trimmedName)) {
+        if (!franchise.name().equalsIgnoreCase(trimmedName)
+                && franchiseRepository.existsByNameIgnoreCase(trimmedName)) {
             throw new DuplicateResourceException("Franchise name already exists");
         }
         Franchise updatedFranchise = franchise.updateName(trimmedName);

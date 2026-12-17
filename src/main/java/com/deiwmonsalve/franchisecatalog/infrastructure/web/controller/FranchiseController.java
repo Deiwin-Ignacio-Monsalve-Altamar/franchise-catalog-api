@@ -16,8 +16,6 @@ import com.deiwmonsalve.franchisecatalog.infrastructure.web.dto.UpdateProductSto
 import com.deiwmonsalve.franchisecatalog.infrastructure.web.id.ResourceIdCodec;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Past;
-
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -157,6 +155,7 @@ public class FranchiseController {
     public ApiResponse<FranchiseResponse> updateFranchiseName(
             @PathVariable String franchiseId, @Valid @RequestBody UpdateNameRequest request) {
         UUID parsedFranchiseId = ResourceIdCodec.decodeFranchiseId(franchiseId);
-        return ApiResponse.of(FranchiseResponse.fromDomain(franchiseService.updateFranchiseName(parsedFranchiseId, request.name())));
+        return ApiResponse.of(
+                FranchiseResponse.fromDomain(franchiseService.updateFranchiseName(parsedFranchiseId, request.name())));
     }
 }
